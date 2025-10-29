@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Robot Wireless Control</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+        
+        .status-panel {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        
+        .status-item {
+            display: inline-block;
+            margin: 5px 15px;
+            font-size: 0.9em;
+        }
+        
+        .control-section {
+            margin-bottom: 25px;
+        }
+        
+        .section-title {
+            font-size: 1.2em;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: 600;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+        
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .direction-grid {
+            display: grid;
+            grid-template-areas:
+                ". up ."
+                "left . right"
+                ". down .";
+            gap: 10px;
+            max-width: 300px;
+            margin: 0 auto 15px;
+        }
+        
+        .btn {
+            padding: 15px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+        
+        .btn-up { grid-area: up; }
+        .btn-down { grid-area: down; }
+        .btn-left { grid-area: left; }
+        .btn-right { grid-area: right; }
+        
+        .rotation-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        
+        .feedback {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            background: #38ef7d;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transform: translateX(400px);
+            transition: all 0.3s ease;
+        }
+        
+        .feedback.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        
+        .emoji {
+            font-size: 1.5em;
+            margin-right: 10px;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.5em;
+            }
+            
+            .btn {
+                padding: 12px 15px;
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 3D Robot Control</h1>
+        <p class="subtitle">Wireless Control Interface</p>
+        
+        <div class="status-panel">
+            <div class="status-item">📍 Position: <span id="position">0, 0, -10</span></div>
+            <div class="status-item">🔄 Rotation: <span id="rotation">0°</span></div>
+            <div class="status-item">🎭 Status: <span id="status">Ready</span></div>
+        </div>
+        
+        <div class="control-section">
+            <div class="section-title">Movement Controls</div>
+            <div class="direction-grid">
+                <button class="btn btn-primary btn-up" onclick="sendCommand('forward')">
+                    ⬆️ Forward
+                </button>
+                <button class="btn btn-primary btn-left" onclick="sendCommand('left')">
+                    ⬅️ Left
+                </button>
+                <button class="btn btn-primary btn-right" onclick="sendCommand('right')">
+                    ➡️ Right
+                </button>
+                <button class="btn btn-primary btn-down" onclick="sendCommand('backward')">
+                    ⬇️ Back
+                </button>
+            </div>
+            
+            <div class="rotation-controls">
+                <button class="btn btn-info" onclick="sendCommand('rotate_left')" style="flex: 1;">
+                    ↩️ Rotate Left
+                </button>
+                <button class="btn btn-info" onclick="sendCommand('rotate_right')" style="flex: 1;">
+                    ↪️ Rotate Right
+                </button>
+            </div>
+        </div>
+        
+        <div class="control-section">
+            <div class="section-title">Action Controls</div>
+            <div class="button-grid">
+                <button class="btn btn-success" onclick="sendCommand('jump')">
+                    🦘 Jump
+                </button>
+                <button class="btn btn-warning" onclick="sendCommand('wave')">
+                    👋 Wave
+                </button>
+                <button class="btn btn-warning" onclick="sendCommand('dance')">
+                    💃 Dance
+                </button>
+                <button class="btn btn-info" onclick="sendCommand('nod')">
+                    🙂 Nod
+                </button>
+                <button class="btn btn-danger" onclick="sendCommand('reset')">
+                    🔄 Reset
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="feedback" id="feedback"></div>
+    
+    <script>
+        function sendCommand(command) {
+            fetch('/command', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ command: command })
+            })
+            .then(response => response.json())
+            .then(data => {
+                showFeedback(`Command sent: ${command}`);
+                updateStatus();
+            })
+            .catch(error => {
+                showFeedback('Error: ' + error, true);
+            });
+        }
+        
+        function showFeedback(message, isError = false) {
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = message;
+            feedback.style.background = isError ? '#f5576c' : '#38ef7d';
+            feedback.classList.add('show');
+            
+            setTimeout(() => {
+                feedback.classList.remove('show');
+            }, 2000);
+        }
+        
+        function updateStatus() {
+            fetch('/status')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.position) {
+                        document.getElementById('position').textContent = 
+                            `${data.position[0].toFixed(1)}, ${data.position[1].toFixed(1)}, ${data.position[2].toFixed(1)}`;
+                        document.getElementById('rotation').textContent = 
+                            `${data.rotation[1].toFixed(0)}°`;
+                        
+                        let status = 'Ready';
+                        if (data.is_dancing) status = 'Dancing 💃';
+                        else if (data.is_waving) status = 'Waving 👋';
+                        document.getElementById('status').textContent = status;
+                    }
+                })
+                .catch(error => console.error('Status update error:', error));
+        }
+        
+        // Update status every second
+        setInterval(updateStatus, 1000);
+        
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case 'ArrowUp': sendCommand('forward'); break;
+                case 'ArrowDown': sendCommand('backward'); break;
+                case 'ArrowLeft': sendCommand('rotate_left'); break;
+                case 'ArrowRight': sendCommand('rotate_right'); break;
+                case ' ': sendCommand('jump'); e.preventDefault(); break;
+                case 'w': sendCommand('wave'); break;
+                case 'd': sendCommand('dance'); break;
+                case 'n': sendCommand('nod'); break;
+                case 'r': sendCommand('reset'); break;
+            }
+        });
+    </script>
+</body>
+</html>
